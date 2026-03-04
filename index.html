@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Papież Chaos Infinity</title>
+
+<style>
+body {
+  background: white;
+  overflow: hidden;
+  margin: 0;
+  font-family: Arial, sans-serif;
+  transition: background 0.1s linear;
+}
+
+#info {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  top: 20px;
+  font-size: 28px;
+  z-index: 10;
+}
+
+#flash {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.maly {
+  position: absolute;
+  width: 40px;
+  pointer-events: none;
+}
+
+.latajacy-tekst {
+  position: absolute;
+  font-size: 50px;
+  font-weight: bold;
+  pointer-events: none;
+  white-space: nowrap;
+}
+</style>
+</head>
+
+<body>
+
+<h1 id="info">Kliknij trzy razy w papieża</h1>
+
+<audio id="muzyka" src="https://files.catbox.moe/bq8d6t.mp3" loop></audio>
+<audio id="boom" src="https://files.catbox.moe/e65w9f.mp3"></audio>
+
+<div id="flash"></div>
+
+<script>
+let started = false;
+let currentMode = "papiez";
+let clickCount = 0;
+let speedMultiplier = 1;
+
+const info = document.getElementById("info");
+const muzyka = document.getElementById("muzyka");
+const boom = document.getElementById("boom");
+const flash = document.getElementById("flash");
+
+let moveInterval, trailInterval, textInterval, bgInterval;
+
+/* ================= START PAPIEŻ ================= */
+
+createClickableStart();
+
+function createClickableStart() {
+  const img = document.createElement("img");
+  img.id = "main";
+  img.src = "https://i.ibb.co/4Rh6vwS9/PAPIEZ-2.png";
+  img.style.width = "300px";
+  center(img);
+  document.body.appendChild(img);
+
+  img.addEventListener("click", () => {
+    if (started) return;
+    clickCount++;
+    if (clickCount === 3) {
+      started = true;
+      info.style.display = "none";
+      muzyka.play();
+      startRound("papiez");
+    }
+  });
+}
+
+/* ================= RUNDA ================= */
+
+function startRound(type) {
+
+  resetScreen();
+
+  currentMode = type;
+
+  const src = type === "papiez"
+    ? "https://i.ibb.co/4Rh6vwS9/PAPIEZ-2.png"
+    : "https://i.ibb.co/bjy7SGwm/OIP.webp";
+
+  const size = type === "papiez" ? 300 : 220;
+
+  const img = document.createElement("img");
+  img.id = "main";
+  img.src = src;
+  img.style.width = size + "px";
+  center(img);
+  document.body.appendChild(img);
+
+  startChaos(img, src);
+}
+
+/* ================= CHAOS ================= */
+
+function startChaos(img, src) {
+
+  startFlashing();
+  startTextRain();
+
+  let x = window.innerWidth / 2;
+  let y = window.innerHeight / 2;
+  let dx = 15 * speedMultiplier;
+  let dy = 15 * speedMultiplier;
+
+  moveInterval = setInterval(() => {
+    x += dx;
+    y += dy;
+
+    if (x <= 0 || x >= window.innerWidth - img.offsetWidth) dx *= -1;
+    if (y <= 0 || y >= window.innerHeight - img.offsetHeight) dy *= -1;
+
+    img.style.left = x + "px";
+    img.style.top = y + "px";
+  }, 16);
+
+  setTimeout(() => startTrail(img), 3000);
+  setTimeout(() => explode(img, src), 12000);
+}
+
+/* ================= DUCHY ================= */
+
+function startTrail(img) {
+  trailInterval = setInterval(() => {
+    const clone = img.cloneNode(true);
+    clone.style.position = "absolute";
+    clone.style.left = img.style.left;
+    clone.style.top = img.style.top;
+    clone.style.opacity = 0.4;
+    clone.style.pointerEvents = "none";
+    document.body.appendChild(clone);
+    setTimeout(() => clone.remove(), 1200);
+  }, 50);
+}
+
+/* ================= WYBUCH ================= */
+
+function explode(img, src) {
+
+  clearInterval(moveInterval);
+  clearInterval(trailInterval);
+  clearInterval(textInterval);
+
+  boom.currentTime = 0;
+  boom.play();
+
+  flash.style.opacity = "1";
+  setTimeout(() => flash.style.opacity = "0", 120);
+
+  img.remove();
+
+  rain(src);
+  sideAttack(src);
+
+  speedMultiplier += 0.2; // każda runda szybsza 🔥
+
+  setTimeout(() => {
+    const next = currentMode === "papiez" ? "kremowka" : "papiez";
+    startRound(next);
+  }, 5000);
+}
+
+/* ================= DESZCZ ================= */
+
+function rain(src) {
+  const rainInt = setInterval(() => {
+    const mini = document.createElement("img");
+    mini.src = src;
+    mini.className = "maly";
+    mini.style.left = Math.random() * window.innerWidth + "px";
+    mini.style.top = "-50px";
+    document.body.appendChild(mini);
+
+    let posY = -50;
+    let speed = 5 + Math.random() * 6;
+
+    const fall = setInterval(() => {
+      posY += speed;
+      mini.style.top = posY + "px";
+      if (posY > window.innerHeight) {
+        mini.remove();
+        clearInterval(fall);
+      }
+    }, 16);
+  }, 30);
+
+  setTimeout(() => clearInterval(rainInt), 4000);
+}
+
+/* ================= ATAK Z BOKU ================= */
+
+function sideAttack(src) {
+  const sideInt = setInterval(() => {
+    const flat = document.createElement("img");
+    flat.src = src;
+    flat.style.position = "absolute";
+    flat.style.top = Math.random() * window.innerHeight + "px";
+    flat.style.left = "-400px";
+    flat.style.transform = "scaleX(2.5) scaleY(0.3)";
+    flat.style.width = "250px";
+    document.body.appendChild(flat);
+
+    let posX = -400;
+    const fly = setInterval(() => {
+      posX += 40;
+      flat.style.left = posX + "px";
+      if (posX > window.innerWidth + 400) {
+        flat.remove();
+        clearInterval(fly);
+      }
+    }, 16);
+  }, 100);
+
+  setTimeout(() => clearInterval(sideInt), 4000);
+}
+
+/* ================= NAPISY ================= */
+
+function startTextRain() {
+  const teksty = ["2137","KREMÓWKI","CHAOS","PAPIEŻ CORE","MEMY","BOOM"];
+
+  textInterval = setInterval(() => {
+    const t = document.createElement("div");
+    t.className = "latajacy-tekst";
+    t.innerText = teksty[Math.floor(Math.random() * teksty.length)];
+
+    t.style.left = Math.random() * window.innerWidth + "px";
+    t.style.top = Math.random() * window.innerHeight + "px";
+    t.style.transform =
+      "rotate(" + Math.random() * 360 + "deg) scale(" + (1 + Math.random()) + ")";
+    t.style.color =
+      "hsl(" + Math.random() * 360 + ", 100%, 50%)";
+
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 800);
+  }, 60);
+}
+
+/* ================= TŁO ================= */
+
+function startFlashing() {
+  clearInterval(bgInterval);
+  bgInterval = setInterval(() => {
+    document.body.style.background =
+      "hsl(" + Math.random() * 360 + ", 100%, 50%)";
+  }, 80);
+}
+
+/* ================= RESET ================= */
+
+function resetScreen() {
+  document.querySelectorAll("#main").forEach(e => e.remove());
+  document.querySelectorAll(".maly").forEach(e => e.remove());
+  document.querySelectorAll(".latajacy-tekst").forEach(e => e.remove());
+}
+
+/* ================= CENTER ================= */
+
+function center(img) {
+  img.style.position = "absolute";
+  img.style.left = "50%";
+  img.style.top = "50%";
+  img.style.transform = "translate(-50%, -50%)";
+  img.style.cursor = "pointer";
+}
+</script>
+
+</body>
+</html>
